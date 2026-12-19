@@ -1,5 +1,7 @@
 # CIP Optimiser: clean a filling line to spec with less water, caustic and energy
 
+**Live demo:** [piku020505.github.io/cip-optimiser](https://piku020505.github.io/cip-optimiser/) lets you move temperature and NaOH and see water, caustic, fuel and cost react.
+
 **A chemical-engineering model of clean-in-place (CIP) that finds the cheapest validated recipe and shows where water, NaOH and boiler fuel are wasted.**
 
 Every product-family changeover on a filling line ends in a CIP cycle: pre-rinse, hot caustic wash, intermediate rinse, final rinse. Plants usually run fixed recipes ("75 °C, 1.5 % NaOH, 30 min, rinse 10 min") that over-clean and over-rinse to be safe. This project models the cleaning kinetics, rinsing and heat balance, then optimises the recipe under two constraints: the soil must still be removed to a 3-log (99.9 %) standard, and CIP must not take longer or burn more fuel than today.
