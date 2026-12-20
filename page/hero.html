@@ -1,0 +1,91 @@
+<style>
+#cip-hero{position:relative;height:100vh;min-height:640px;background:linear-gradient(180deg,#eef3ee,#f6f4ee);overflow:hidden;color:#1d2a22;font-family:ui-sans-serif,system-ui,sans-serif}
+#cip-hero canvas{position:absolute;inset:0;width:100%;height:100%}
+#cip-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(246,244,238,.95) 0,rgba(246,244,238,.7) 33%,rgba(246,244,238,0) 52%)}
+#cip-hero .cp-copy{position:absolute;z-index:2;left:5vw;top:50%;transform:translateY(-50%);max-width:480px}
+#cip-hero .cp-k{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#1D5C38;text-transform:uppercase}
+#cip-hero h1{font:700 clamp(36px,4.8vw,64px)/1.03 Georgia,'Times New Roman',serif;margin:14px 0 16px;letter-spacing:-.015em}
+#cip-hero h1 em{color:#1D5C38}
+#cip-hero p{color:#4b5a51;font-size:16px;line-height:1.6;margin:0 0 14px}
+#cip-hero .cp-steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#cip-hero .cp-steps button{font:600 13px ui-sans-serif,system-ui,sans-serif;border:1.5px solid #1d2a22;background:transparent;color:#1d2a22;border-radius:999px;padding:7px 12px;cursor:pointer}
+#cip-hero .cp-steps button.on{background:#1D5C38;border-color:#1D5C38;color:#fff}
+#cip-hero .cp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#cip-hero .cp-row div{background:#fffdf8;border:1px solid #d9d4c7;border-radius:10px;padding:10px}
+#cip-hero .cp-row b{display:block;font:700 20px/1.1 ui-monospace,Menlo,monospace}
+#cip-hero .cp-row span{font-size:11.5px;color:#5d6b62}
+#cip-hero .cp-row i{font-style:normal;font-size:12px;color:#1D5C38;font-weight:700}
+#cip-hero .cp-log{margin-top:10px;font-size:13px;color:#4b5a51}
+#cip-hero .cp-down{position:absolute;z-index:2;left:50%;bottom:20px;transform:translateX(-50%);font:12px ui-monospace,monospace;color:#5d6b62;text-decoration:none}
+#cip-hero .cp-tag{position:absolute;z-index:2;transform:translate(-50%,-50%);font:700 12px ui-monospace,Menlo,monospace;color:#1d2a22;background:rgba(255,253,248,.9);border:1px solid #d9d4c7;border-radius:6px;padding:2px 8px;white-space:nowrap;pointer-events:none}
+@media (max-width:860px){#cip-hero:after{background:linear-gradient(0deg,rgba(246,244,238,.97) 0,rgba(246,244,238,.88) 60%,rgba(246,244,238,0) 82%)}#cip-hero .cp-copy{top:auto;bottom:52px;transform:none;left:16px;right:16px}#cip-hero .cp-tag{display:none}#cip-hero h1{font-size:30px}#cip-hero .cp-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+<section id="cip-hero" aria-label="CIP optimiser overview">
+  <canvas id="cp-c" aria-hidden="true"></canvas>
+  <div class="cp-copy">
+    <div class="cp-k">Chemical engineering · clean-in-place model</div>
+    <h1>Same 3-log clean. <em>Less water, caustic and fuel.</em></h1>
+    <p>The four tanks hold what one CIP cycle uses today. Step through the changes and watch them drain. The cleaning standard still holds at every step.</p>
+    <div class="cp-steps" id="cp-steps"></div>
+    <div class="cp-row" id="cp-row"></div>
+    <div class="cp-log" id="cp-log"></div>
+  </div>
+  <a class="cp-down" href="#cp-rest">↓ move temperature and NaOH yourself</a>
+</section>
+<div id="cp-rest"></div>
+<script>window.CP=__HERO__;</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const H=window.CP,$=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-IN');
+const STEPS=Object.keys(H.steps),base=H.steps[STEPS[0]];
+const RES=[['water_l','Water','L','#58B97F'],['naoh_kg','NaOH','kg','#e6c35c'],['fuel_kwh','Boiler fuel','kWh','#C9473C'],['cost_inr','Cost','₹','#1D5C38']];
+let cur=0;
+$('#cp-steps').innerHTML=STEPS.map((s,i)=>`<button class="${i?'':'on'}">${i?s:'Today'}</button>`).join('');
+$('#cp-steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set([...b.parentNode.children].indexOf(b));auto=false});
+function set(i){cur=i;const st=H.steps[STEPS[i]];document.querySelectorAll('#cp-steps button').forEach((b,j)=>b.classList.toggle('on',j===i));
+  $('#cp-row').innerHTML=RES.map(([k,n,u])=>{const v=st[k],d=(1-v/base[k])*100;return `<div><b>${u==='₹'?'₹'+fmt(v):u==='kg'?v.toFixed(1):fmt(v)}</b><span>${n}${u!=='₹'?' ('+u+')':''} per cycle</span><br><i>${d>0.5?'−'+d.toFixed(1)+'%':'—'}</i></div>`}).join('');
+  const a=H.annual;$('#cp-log').innerHTML=`Log reduction <b>${st.log_reduction.toFixed(2)}</b> (target ${H.plant.log_target}) · ${st.duration_min.toFixed(0)} min per cycle.`+(i===STEPS.length-1?` Over ${a.cips} cycles a year on one line: <b>₹${fmt(a.today.cost_inr)} → ₹${fmt(a.optimised.cost_inr)}</b>.`:'')}
+let auto=true;set(0);setInterval(()=>{if(auto)set((cur+1)%STEPS.length)},3200);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let R;try{R=new THREE.WebGLRenderer({canvas:$('#cp-c'),antialias:true,alpha:true})}catch(e){}
+if(R){
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(36,1,.1,100);
+scene.add(new THREE.HemisphereLight('#ffffff','#9aa79e',1.7));const key=new THREE.DirectionalLight('#ffffff',2);key.position.set(-4,10,8);scene.add(key);const rim=new THREE.DirectionalLight('#dff5e6',1.2);rim.position.set(6,4,-6);scene.add(rim);
+const steel=new THREE.MeshStandardMaterial({color:'#d4dad6',metalness:.55,roughness:.28});
+const G=new THREE.Group();scene.add(G);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.MeshStandardMaterial({color:'#e6e9e2',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.01;G.add(floor);
+const tanks=RES.map(([k,n,u,c],i)=>{const x=(i-1.5)*2.6;const g=new THREE.Group();g.position.set(x,0,0);G.add(g);
+  const shell=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,4,48,1,true),new THREE.MeshStandardMaterial({color:'#e9f2f0',transparent:true,opacity:.22,roughness:.05,metalness:.1,side:THREE.DoubleSide,depthWrite:false}));shell.position.y=2.3;g.add(shell);
+  for(const y of [.3,4.3]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.97,.07,12,48),steel);ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring)}
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.97,32,16,0,Math.PI*2,0,Math.PI/2),steel);cap.position.y=4.3;g.add(cap);
+  const base0=new THREE.Mesh(new THREE.CylinderGeometry(.97,.7,.3,32),steel);base0.position.y=.15;g.add(base0);
+  for(let l=0;l<3;l++){const a=l/3*Math.PI*2;const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.4,8),steel);leg.position.set(Math.cos(a)*.6,-.05,Math.sin(a)*.6);g.add(leg)}
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,1,40),new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.85,roughness:.2,emissive:c,emissiveIntensity:.15}));liq.position.y=.3;g.add(liq);
+  const ghost=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,.02,40),new THREE.MeshBasicMaterial({color:'#1d2a22',transparent:true,opacity:.5}));ghost.position.y=4.1;g.add(ghost);
+  const d=document.createElement('div');d.className='cp-tag';d.textContent=n;$('#cip-hero').appendChild(d);
+  return {k,liq,g,d,level:1}});
+// pipe loop with flow
+const loop=new THREE.CatmullRomCurve3([new THREE.Vector3(-5,4.9,0),new THREE.Vector3(0,5.4,-.4),new THREE.Vector3(5,4.9,0),new THREE.Vector3(6.2,2.5,0),new THREE.Vector3(5,.6,1.4),new THREE.Vector3(0,.4,1.8),new THREE.Vector3(-5,.6,1.4),new THREE.Vector3(-6.2,2.5,0)],true);
+G.add(new THREE.Mesh(new THREE.TubeGeometry(loop,200,.12,12,true),steel));
+const NP=70,dots=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshBasicMaterial({color:'#58B97F'}),NP);G.add(dots);
+const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+// spray ball
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.28,20,14),steel);ball.position.set(0,5.4,-.4);G.add(ball);
+function resize(){const el=$('#cip-hero');R.setSize(el.clientWidth,el.clientHeight,false);cam.aspect=el.clientWidth/el.clientHeight;cam.fov=el.clientWidth<860?58:36;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let mx=0;$('#cip-hero').addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5});
+let last=performance.now(),T=0,visible=true;new IntersectionObserver(e=>visible=e[0].isIntersecting).observe($('#cip-hero'));
+function frame(){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!visible)return;T+=dt;
+  const st=H.steps[STEPS[cur]];
+  tanks.forEach((t,i)=>{const tgt=st[t.k]/base[t.k];t.level+=(tgt-t.level)*Math.min(1,dt*2.2);const h=Math.max(.02,t.level*3.8);t.liq.scale.y=h;t.liq.position.y=.3+h/2});
+  for(let i=0;i<NP;i++){const u=((i/NP)+T*(reduce?.01:.05))%1;loop.getPointAt(u,P);M.compose(P,Q,SC);dots.setMatrixAt(i,M)}dots.instanceMatrix.needsUpdate=true;
+  ball.rotation.y+=dt*3;
+  const mob=innerWidth<860;G.position.x=mob?0:4.2;G.rotation.y=Math.sin(T*.2)*.15+mx*.3;
+  cam.position.set(0,mob?7.5:6.2,mob?19:16);cam.lookAt(mob?0:2.4,2.4,0);
+  tanks.forEach(t=>{V.set(0,4.9+.5,0).applyMatrix4(t.g.matrixWorld).project(cam);t.d.style.left=((V.x+1)/2*100)+'%';t.d.style.top=((1-V.y)/2*100)+'%'});
+  R.render(scene,cam)}
+R.setAnimationLoop(frame);setInterval(()=>{if(performance.now()-last>200)frame()},120);
+}
+</script>
