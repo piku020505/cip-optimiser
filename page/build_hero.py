@@ -1,4 +1,4 @@
-"""Insert the 3D hero (page/hero.html) at the top of docs/index.html, with numbers from results.json."""
+"""Insert the header scene (page/hero.html) at the top of docs/index.html, with numbers from results.json."""
 import json
 import re
 from pathlib import Path
@@ -11,9 +11,9 @@ def main():
     data = {"steps": res["per_cycle"], "red": res["reduction_pct"], "annual": res["annual_per_line"]["orders as they arrive"], "plant": {"log_target": res["plant"]["log_target"]}, "base": res["baseline_recipe"], "opt": res["optimised_recipe"]}
     block = (ROOT / "page/hero.html").read_text().replace("__HERO__", json.dumps(data))
     idx = ROOT / "docs/index.html"
-    s = re.sub(r"\n?<!--HERO3D-->.*?<!--/HERO3D-->\n?", "\n", idx.read_text(), flags=re.S)
+    s = re.sub(r"\n?<!--HEADER-->.*?<!--/HEADER-->\n?", "\n", idx.read_text(), flags=re.S)
     j = s.index(">", s.index("<body")) + 1
-    idx.write_text(s[:j] + "\n<!--HERO3D-->\n" + block + "\n<!--/HERO3D-->\n" + s[j:])
+    idx.write_text(s[:j] + "\n<!--HEADER-->\n" + block + "\n<!--/HEADER-->\n" + s[j:])
     print("hero inserted")
 
 
