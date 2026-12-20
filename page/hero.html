@@ -37,7 +37,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { realism } from './vendor/realism.js';
+import { lighting } from './vendor/lighting.js';
 const H=window.CP,$=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-IN');
 const STEPS=Object.keys(H.steps),base=H.steps[STEPS[0]];
 const RES=[['water_l','Water','L','#58B97F'],['naoh_kg','NaOH','kg','#e6c35c'],['fuel_kwh','Boiler fuel','kWh','#C9473C'],['cost_inr','Cost','₹','#1D5C38']];
@@ -53,7 +53,7 @@ let R;try{R=new THREE.WebGLRenderer({canvas:$('#cp-c'),antialias:true,alpha:true
 if(R){
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(36,1,.1,100);
-scene.add(new THREE.HemisphereLight('#ffffff','#9aa79e',1.7));const key=new THREE.DirectionalLight('#ffffff',2);key.position.set(-4,10,8);scene.add(key);realism(R,scene,key,{shadowSize:12,env:.6,desat:.3});const rim=new THREE.DirectionalLight('#dff5e6',1.2);rim.position.set(6,4,-6);scene.add(rim);
+scene.add(new THREE.HemisphereLight('#ffffff','#9aa79e',1.7));const key=new THREE.DirectionalLight('#ffffff',2);key.position.set(-4,10,8);scene.add(key);lighting(R,scene,key,{shadowSize:12,env:.6,desat:.3});const rim=new THREE.DirectionalLight('#dff5e6',1.2);rim.position.set(6,4,-6);scene.add(rim);
 const steel=new THREE.MeshStandardMaterial({color:'#d4dad6',metalness:.55,roughness:.28});
 const G=new THREE.Group();scene.add(G);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.MeshStandardMaterial({color:'#e6e9e2',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.01;G.add(floor);
