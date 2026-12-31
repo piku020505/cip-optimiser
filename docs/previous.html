@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIP Optimiser: clean to spec with less water, caustic and fuel</title>
+<meta name="description" content="Interactive clean-in-place model: pick a caustic temperature and NaOH strength and see water, caustic, boiler fuel and cost per cycle against today's fixed recipe.">
+<meta name="author" content="Pravin Kumar Mahato">
+<style>
+  :root{--paper:#f6f4ee;--ink:#1d2a22;--mute:#5d6b62;--line:#d9d4c7;--g:#1D5C38;--g2:#58B97F;--coral:#C9473C;--gold:#A8843A;--card:#fffdf8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Georgia,"Iowan Old Style","Times New Roman",serif}
+  .sans{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  header{padding:44px 0 18px;border-bottom:2px solid var(--ink)}
+  .tag{font:700 12px/1 ui-sans-serif,system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+  h1{font-size:38px;line-height:1.12;margin:10px 0 10px;font-weight:700;max-width:820px}
+  header p{max-width:760px;color:var(--mute);margin:0;font-size:17px}
+  .ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:26px 0 8px;border:1px solid var(--line);background:var(--card)}
+  @media (max-width:860px){.ladder{grid-template-columns:1fr 1fr}}
+  .step{padding:14px 16px;border-right:1px solid var(--line)}
+  .step:last-child{border-right:0;background:#eef5ef}
+  .step .n{font:700 11px ui-sans-serif,system-ui;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+  .step h3{font-size:15px;margin:4px 0 8px;min-height:40px}
+  .step .big{font:700 26px ui-sans-serif,system-ui}
+  .step .row{font:13px ui-sans-serif,system-ui;color:var(--mute);display:flex;justify-content:space-between;border-top:1px dotted var(--line);padding:3px 0}
+  .step .row b{color:var(--ink);font-weight:600}
+  .cap{font:13px ui-sans-serif,system-ui;color:var(--mute);margin:6px 0 30px}
+  h2{font-size:24px;margin:34px 0 6px}
+  .lab{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:14px}
+  @media (max-width:860px){.lab{grid-template-columns:1fr}}
+  .controls{background:var(--card);border:1px solid var(--line);padding:16px;font-family:ui-sans-serif,system-ui}
+  .controls label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:12px 0 4px}
+  .controls label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--g)}
+  .check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px}
+  .controls hr{border:0;border-top:1px solid var(--line);margin:16px 0 4px}
+  .controls small{color:var(--mute);font-size:12px}
+  .metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;font-family:ui-sans-serif,system-ui}
+  @media (max-width:860px){.metrics{grid-template-columns:1fr 1fr}}
+  .m{background:var(--card);border:1px solid var(--line);padding:10px 12px}
+  .m small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+  .m .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .m .d{font-size:12px;font-variant-numeric:tabular-nums}
+  .down{color:var(--g)} .up{color:var(--coral)}
+  .line{font:14px ui-sans-serif,system-ui;margin:12px 0;padding:10px 12px;background:var(--card);border-left:4px solid var(--g)}
+  .line.warn{border-left-color:var(--coral)}
+  .mapbox{background:var(--card);border:1px solid var(--line);padding:12px;margin-top:12px}
+  canvas{width:100%;height:auto;display:block;cursor:crosshair}
+  .legend{font:12px ui-sans-serif,system-ui;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+  .sw{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;border:1px solid #0002}
+  .year{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;font-family:ui-sans-serif,system-ui}
+  @media (max-width:860px){.year{grid-template-columns:1fr}}
+  .year div{background:var(--card);border:1px solid var(--line);padding:14px 16px}
+  .year h4{margin:0 0 8px;font-size:14px}
+  .year table{width:100%;border-collapse:collapse;font-size:14px}
+  .year td{padding:4px 0;border-top:1px dotted var(--line)}
+  .year td:last-child{text-align:right;font-weight:700;color:var(--g);font-variant-numeric:tabular-nums}
+  .how{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;margin:10px 0 0}
+  @media (max-width:860px){.how{grid-template-columns:1fr}}
+  .how p{margin:4px 0;color:#34443a}
+  .how b{font-family:ui-sans-serif,system-ui;font-size:14px}
+  .note{background:#fbf3e3;border:1px solid #ecdcb8;padding:12px 14px;font:14px ui-sans-serif,system-ui;margin:24px 0}
+  footer{margin-top:40px;border-top:2px solid var(--ink);padding:16px 0 40px;font:13px ui-sans-serif,system-ui;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  a{color:var(--g)}
+</style>
+</head>
+<body>
+<!--HEADER-->
+<style>
+#cip-hero{position:relative;height:100vh;min-height:640px;background:linear-gradient(180deg,#eef3ee,#f6f4ee);overflow:hidden;color:#1d2a22;font-family:ui-sans-serif,system-ui,sans-serif}
+#cip-hero canvas{position:absolute;inset:0;width:100%;height:100%}
+#cip-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(246,244,238,.95) 0,rgba(246,244,238,.7) 33%,rgba(246,244,238,0) 52%)}
+#cip-hero .cp-copy{position:absolute;z-index:2;left:5vw;top:50%;transform:translateY(-50%);max-width:480px}
+#cip-hero .cp-k{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#1D5C38;text-transform:uppercase}
+#cip-hero h1{font:700 clamp(36px,4.8vw,64px)/1.03 Georgia,'Times New Roman',serif;margin:14px 0 16px;letter-spacing:-.015em}
+#cip-hero h1 em{color:#1D5C38}
+#cip-hero p{color:#4b5a51;font-size:16px;line-height:1.6;margin:0 0 14px}
+#cip-hero .cp-steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#cip-hero .cp-steps button{font:600 13px ui-sans-serif,system-ui,sans-serif;border:1.5px solid #1d2a22;background:transparent;color:#1d2a22;border-radius:999px;padding:7px 12px;cursor:pointer}
+#cip-hero .cp-steps button.on{background:#1D5C38;border-color:#1D5C38;color:#fff}
+#cip-hero .cp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#cip-hero .cp-row div{background:#fffdf8;border:1px solid #d9d4c7;border-radius:10px;padding:10px}
+#cip-hero .cp-row b{display:block;font:700 20px/1.1 ui-monospace,Menlo,monospace}
+#cip-hero .cp-row span{font-size:11.5px;color:#5d6b62}
+#cip-hero .cp-row i{font-style:normal;font-size:12px;color:#1D5C38;font-weight:700}
+#cip-hero .cp-log{margin-top:10px;font-size:13px;color:#4b5a51}
+#cip-hero .cp-down{position:absolute;z-index:2;left:50%;bottom:20px;transform:translateX(-50%);font:12px ui-monospace,monospace;color:#5d6b62;text-decoration:none}
+#cip-hero .cp-tag{position:absolute;z-index:2;transform:translate(-50%,-50%);font:700 12px ui-monospace,Menlo,monospace;color:#1d2a22;background:rgba(255,253,248,.9);border:1px solid #d9d4c7;border-radius:6px;padding:2px 8px;white-space:nowrap;pointer-events:none}
+@media (max-width:860px){#cip-hero:after{background:linear-gradient(0deg,rgba(246,244,238,.97) 0,rgba(246,244,238,.88) 60%,rgba(246,244,238,0) 82%)}#cip-hero .cp-copy{top:auto;bottom:52px;transform:none;left:16px;right:16px}#cip-hero .cp-tag{display:none}#cip-hero h1{font-size:30px}#cip-hero .cp-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+<section id="cip-hero" aria-label="CIP optimiser overview">
+  <canvas id="cp-c" aria-hidden="true"></canvas>
+  <div class="cp-copy">
+    <div class="cp-k">Chemical engineering · clean-in-place model</div>
+    <h1>Same 3-log clean. <em>Less water, caustic and fuel.</em></h1>
+    <p>The four tanks hold what one CIP cycle uses today. Step through the changes and watch them drain. The cleaning standard still holds at every step.</p>
+    <div class="cp-steps" id="cp-steps"></div>
+    <div class="cp-row" id="cp-row"></div>
+    <div class="cp-log" id="cp-log"></div>
+  </div>
+  <a class="cp-down" href="#cp-rest">↓ move temperature and NaOH yourself</a>
+</section>
+<div id="cp-rest"></div>
+<script>window.CP={"steps": {"Today (fixed-time recipe)": {"duration_min": 55.0, "water_l": 4900.0, "naoh_kg": 6.0, "fuel_kwh": 34.673, "co2_kg": 6.935, "cost_inr": 685.356, "log_reduction": 3.903, "residual_naoh_ppm": 0.092}, "+ end-point rinse": {"duration_min": 52.313, "water_l": 4416.38, "naoh_kg": 6.0, "fuel_kwh": 34.673, "co2_kg": 6.935, "cost_inr": 656.339, "log_reduction": 3.903, "residual_naoh_ppm": 2.316}, "+ optimised T and NaOH": {"duration_min": 55.0, "water_l": 4368.103, "naoh_kg": 4.589, "fuel_kwh": 34.673, "co2_kg": 6.935, "cost_inr": 589.926, "log_reduction": 3.6, "residual_naoh_ppm": 2.444}, "+ caustic recovery": {"duration_min": 55.0, "water_l": 4088.103, "naoh_kg": 1.377, "fuel_kwh": 18.281, "co2_kg": 3.656, "cost_inr": 371.215, "log_reduction": 3.6, "residual_naoh_ppm": 2.444}}, "red": {"water_l": 16.6, "naoh_kg": 77.1, "fuel_kwh": 47.3, "co2_kg": 47.3, "cost_inr": 45.8}, "annual": {"cips": 324, "today": {"water_l": 1587600.0, "naoh_kg": 1944.0, "fuel_kwh": 11234.117647058823, "co2_kg": 2246.823529411765, "cost_inr": 222055.41176470587}, "optimised": {"water_l": 1324545.3989594711, "naoh_kg": 446.0035548655398, "fuel_kwh": 5923.058823569159, "co2_kg": 1184.611764713832, "cost_inr": 120273.58978900961}}, "plant": {"log_target": 3.0}, "base": {"prerinse_min": 5.0, "temp_c": 75.0, "conc_pct": 1.5, "wash_min": 30.0, "rinse1_l": null, "rinse1_min": 10.0, "final_min": 10.0, "recovery": false}, "opt": {"temp_c": 74.0, "conc_pct": 1.15, "wash_min": 33.0, "rinse1_l": 1268.0}};</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { lighting } from './vendor/lighting.js';
+const H=window.CP,$=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-IN');
+const STEPS=Object.keys(H.steps),base=H.steps[STEPS[0]];
+const RES=[['water_l','Water','L','#58B97F'],['naoh_kg','NaOH','kg','#e6c35c'],['fuel_kwh','Boiler fuel','kWh','#C9473C'],['cost_inr','Cost','₹','#1D5C38']];
+let cur=0;
+$('#cp-steps').innerHTML=STEPS.map((s,i)=>`<button class="${i?'':'on'}">${i?s:'Today'}</button>`).join('');
+$('#cp-steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set([...b.parentNode.children].indexOf(b));auto=false});
+function set(i){cur=i;const st=H.steps[STEPS[i]];document.querySelectorAll('#cp-steps button').forEach((b,j)=>b.classList.toggle('on',j===i));
+  $('#cp-row').innerHTML=RES.map(([k,n,u])=>{const v=st[k],d=(1-v/base[k])*100;return `<div><b>${u==='₹'?'₹'+fmt(v):u==='kg'?v.toFixed(1):fmt(v)}</b><span>${n}${u!=='₹'?' ('+u+')':''} per cycle</span><br><i>${d>0.5?'−'+d.toFixed(1)+'%':'—'}</i></div>`}).join('');
+  const a=H.annual;$('#cp-log').innerHTML=`Log reduction <b>${st.log_reduction.toFixed(2)}</b> (target ${H.plant.log_target}) · ${st.duration_min.toFixed(0)} min per cycle.`+(i===STEPS.length-1?` Over ${a.cips} cycles a year on one line: <b>₹${fmt(a.today.cost_inr)} → ₹${fmt(a.optimised.cost_inr)}</b>.`:'')}
+let auto=true;set(0);setInterval(()=>{if(auto)set((cur+1)%STEPS.length)},3200);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let R;try{R=new THREE.WebGLRenderer({canvas:$('#cp-c'),antialias:true,alpha:true})}catch(e){}
+if(R){
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(36,1,.1,100);
+scene.add(new THREE.HemisphereLight('#ffffff','#9aa79e',1.7));const key=new THREE.DirectionalLight('#ffffff',2);key.position.set(-4,10,8);scene.add(key);lighting(R,scene,key,{shadowSize:12,env:.6,desat:.3});const rim=new THREE.DirectionalLight('#dff5e6',1.2);rim.position.set(6,4,-6);scene.add(rim);
+const steel=new THREE.MeshStandardMaterial({color:'#d4dad6',metalness:.55,roughness:.28});
+const G=new THREE.Group();scene.add(G);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.MeshStandardMaterial({color:'#e6e9e2',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.01;G.add(floor);
+const tanks=RES.map(([k,n,u,c],i)=>{const x=(i-1.5)*2.6;const g=new THREE.Group();g.position.set(x,0,0);G.add(g);
+  const shell=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,4,48,1,true),new THREE.MeshStandardMaterial({color:'#e9f2f0',transparent:true,opacity:.22,roughness:.05,metalness:.1,side:THREE.DoubleSide,depthWrite:false}));shell.position.y=2.3;g.add(shell);
+  for(const y of [.3,4.3]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.97,.07,12,48),steel);ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring)}
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.97,32,16,0,Math.PI*2,0,Math.PI/2),steel);cap.position.y=4.3;g.add(cap);
+  const base0=new THREE.Mesh(new THREE.CylinderGeometry(.97,.7,.3,32),steel);base0.position.y=.15;g.add(base0);
+  for(let l=0;l<3;l++){const a=l/3*Math.PI*2;const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.4,8),steel);leg.position.set(Math.cos(a)*.6,-.05,Math.sin(a)*.6);g.add(leg)}
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,1,40),new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.85,roughness:.2,emissive:c,emissiveIntensity:.15}));liq.position.y=.3;g.add(liq);
+  const ghost=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,.02,40),new THREE.MeshBasicMaterial({color:'#1d2a22',transparent:true,opacity:.5}));ghost.position.y=4.1;g.add(ghost);
+  const d=document.createElement('div');d.className='cp-tag';d.textContent=n;$('#cip-hero').appendChild(d);
+  return {k,liq,g,d,level:1}});
+// pipe loop with flow
+const loop=new THREE.CatmullRomCurve3([new THREE.Vector3(-5,4.9,0),new THREE.Vector3(0,5.4,-.4),new THREE.Vector3(5,4.9,0),new THREE.Vector3(6.2,2.5,0),new THREE.Vector3(5,.6,1.4),new THREE.Vector3(0,.4,1.8),new THREE.Vector3(-5,.6,1.4),new THREE.Vector3(-6.2,2.5,0)],true);
+G.add(new THREE.Mesh(new THREE.TubeGeometry(loop,200,.12,12,true),steel));
+const NP=70,dots=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshBasicMaterial({color:'#58B97F'}),NP);G.add(dots);
+const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+// spray ball
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.28,20,14),steel);ball.position.set(0,5.4,-.4);G.add(ball);
+function resize(){const el=$('#cip-hero');R.setSize(el.clientWidth,el.clientHeight,false);cam.aspect=el.clientWidth/el.clientHeight;cam.fov=el.clientWidth<860?58:36;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let mx=0;$('#cip-hero').addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5});
+let last=performance.now(),T=0,visible=true;new IntersectionObserver(e=>visible=e[0].isIntersecting).observe($('#cip-hero'));
+function frame(){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!visible)return;T+=dt;
+  const st=H.steps[STEPS[cur]];
+  tanks.forEach((t,i)=>{const tgt=st[t.k]/base[t.k];t.level+=(tgt-t.level)*Math.min(1,dt*2.2);const h=Math.max(.02,t.level*3.8);t.liq.scale.y=h;t.liq.position.y=.3+h/2});
+  for(let i=0;i<NP;i++){const u=((i/NP)+T*(reduce?.01:.05))%1;loop.getPointAt(u,P);M.compose(P,Q,SC);dots.setMatrixAt(i,M)}dots.instanceMatrix.needsUpdate=true;
+  ball.rotation.y+=dt*3;
+  const mob=innerWidth<860;G.position.x=mob?0:4.2;G.rotation.y=Math.sin(T*.2)*.15+mx*.3;
+  cam.position.set(0,mob?7.5:6.2,mob?19:16);cam.lookAt(mob?0:2.4,2.4,0);
+  tanks.forEach(t=>{V.set(0,4.9+.5,0).applyMatrix4(t.g.matrixWorld).project(cam);t.d.style.left=((V.x+1)/2*100)+'%';t.d.style.top=((1-V.y)/2*100)+'%'});
+  R.render(scene,cam)}
+R.setAnimationLoop(frame);setInterval(()=>{if(performance.now()-last>200)frame()},120);
+}
+</script>
+
+<!--/HEADER-->
+
+
+
+<div class="wrap">
+<header>
+  <div class="tag">CIP Optimiser · chemical engineering</div>
+  <h1>Clean a filling line to spec with less water, caustic and fuel</h1>
+  <p>Plants run fixed clean-in-place recipes that over-clean to be safe. This model of cleaning kinetics, rinsing and heat finds the cheapest recipe that still removes 99.9% of the soil, without making the clean take longer or burn more fuel than today.</p>
+</header>
+
+<div class="ladder" id="ladder"></div>
+<div class="cap">Per CIP cycle, from <code>results.json</code> in the repo. Every row still meets the 3-log cleaning standard with a 20% safety margin.</div>
+
+<h2>Try a recipe</h2>
+<p class="sans" style="color:var(--mute);margin:0;font-size:14px">Pick a temperature and NaOH strength. The model sets the wash time needed for a 3-log reduction (+20%) and stops the intermediate rinse on conductivity, then compares with today's fixed-time recipe. Click the map to jump to a recipe.</p>
+
+<div class="lab">
+  <div class="controls">
+    <label>Caustic temperature <b id="tv"></b></label>
+    <input id="t" type="range" min="60" max="85" step="0.5" value="74">
+    <label>NaOH concentration <b id="cv"></b></label>
+    <input id="c" type="range" min="0.75" max="2.5" step="0.05" value="1.15">
+    <div class="check"><input id="rec" type="checkbox" checked><label for="rec" style="margin:0;color:var(--ink)">Caustic recovery tank</label></div>
+    <hr>
+    <small>Plant assumptions</small>
+    <label>Flow <b id="fv"></b></label>
+    <input id="flow" type="range" min="60" max="400" step="10" value="180">
+    <label>Circuit hold-up <b id="hv"></b></label>
+    <input id="hold" type="range" min="50" max="600" step="10" value="150">
+  </div>
+  <div>
+    <div class="metrics" id="metrics"></div>
+    <div class="line" id="summary"></div>
+    <div class="mapbox">
+      <canvas id="map" width="1500" height="760" aria-label="Cost per cycle across temperature and NaOH concentration"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:#1D5C38"></span>cheapest feasible</span>
+        <span><span class="sw" style="background:#e9e2cf"></span>most expensive feasible</span>
+        <span><span class="sw" style="background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px)"></span>longer or more fuel than today (not allowed)</span>
+        <span>● your recipe&nbsp;&nbsp;◆ optimum on this grid&nbsp;&nbsp;■ today</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Over a year, per line</h2>
+<div class="year" id="year"></div>
+
+<h2>How the model works</h2>
+<div class="how">
+  <p><b>Cleaning kinetics.</b> Soil removal in the caustic step is first order, residual = e<sup>−kt</sup>, with k following Arrhenius in temperature (Eₐ = 40 kJ/mol) and a power law in NaOH concentration (order 0.5).</p>
+  <p><b>Rinsing.</b> The circuit acts as a well-mixed hold-up, so residual caustic falls as C₀·e<sup>−V/Vmix</sup>. Stopping on a conductivity end-point (10 ppm NaOH, +20% margin) replaces a fixed 10-minute rinse.</p>
+  <p><b>Heat balance.</b> The caustic charge is heated from ambient (or from 55 °C when recovered), plus heat loss UA·ΔT while held. Boiler efficiency 85%.</p>
+  <p><b>Optimisation.</b> In the repo, SLSQP minimises cost per cycle over 60–85 °C and 0.75–2.5% NaOH, with duration and fuel capped at today's values. A 51 × 71 grid search agrees (₹590 both ways). This page redraws that grid live.</p>
+</div>
+
+<div class="note"><b>Read this before trusting the rupees.</b> Every plant parameter is an assumption in a typical range for a small cosmetics filling circuit. The model structure and optimiser are real; the numbers become plant numbers only after fitting to swab or ATP results, conductivity traces and steam readings. Recovery-tank capital cost is not modelled.</div>
+
+<footer><span>Built by Pravin Kumar Mahato · B.Tech Chemical Engineering, BIT Mesra</span><a href="https://github.com/piku020505/cip-optimiser">Code, tests and figures on GitHub</a></footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+// ---------- port of cipopt/model.py ----------
+var R=8.314;
+function plant(o){ return Object.assign({flow:180,hold:150,charge:400,tamb:25,ua:250,eff:0.85,kref:0.20,tref:70,cref:1.0,ea:40000,n:0.5,logt:3.0,safety:1.2,endppm:10,reuse:5,topup:0.10,ret:55,water:60,naoh:45,heat:3.5,co2:0.20},o||{}); }
+function kclean(p,t,c){ var T=t+273.15,Tr=p.tref+273.15; return p.kref*Math.exp(-p.ea/R*(1/T-1/Tr))*Math.pow(c/p.cref,p.n); }
+function logred(p,t,c,w){ return kclean(p,t,c)*w/Math.LN10; }
+function washNeeded(p,t,c){ return p.safety*p.logt*Math.LN10/kclean(p,t,c); }
+function rinseEnd(p,c){ return p.safety*p.hold*Math.log(c*10000/p.endppm); }
+function simulate(p,r){
+  var rinse1 = r.rinse1_l!=null? r.rinse1_l : r.rinse1_min*p.flow, rmin=rinse1/p.flow, fresh, ts;
+  if(r.recovery){ fresh=p.charge/p.reuse+p.topup*p.charge; ts=p.ret; } else { fresh=p.charge; ts=p.tamb; }
+  var water=(r.pre+r.fin)*p.flow+rinse1+fresh, naoh=fresh*r.conc/100;
+  var heat=p.charge*4.18*Math.max(r.temp-ts,0)/3600 + p.ua*(r.temp-p.tamb)*r.wash*60/3.6e6, fuel=heat/p.eff;
+  var o={log:logred(p,r.temp,r.conc,r.wash), resid:r.conc*10000*Math.exp(-rinse1/p.hold), dur:r.pre+r.wash+rmin+r.fin, water:water, naoh:naoh, fuel:fuel, co2:fuel*p.co2, rinse1:rinse1};
+  o.cost=water/1000*p.water+naoh*p.naoh+fuel*p.heat; return o;
+}
+function today(){ return {pre:5,temp:75,conc:1.5,wash:30,rinse1_l:null,rinse1_min:10,fin:10,recovery:false}; }
+function recipeFor(p,t,c,rec){ return {pre:5,temp:t,conc:c,wash:washNeeded(p,t,c),rinse1_l:rinseEnd(p,c),fin:10,recovery:!!rec}; }
+
+// ---------- ladder from results.json ----------
+fetch('results.json').then(function(r){return r.json();}).then(function(d){
+  var names=Object.keys(d.per_cycle), labels=['Today: fixed-time recipe','+ rinse to a conductivity end-point','+ optimised temperature and NaOH','+ caustic recovery tank'];
+  var base=d.per_cycle[names[0]];
+  document.getElementById('ladder').innerHTML=names.map(function(k,i){ var s=d.per_cycle[k];
+    var pct=i? Math.round((s.cost_inr-base.cost_inr)/base.cost_inr*100)+'%':'';
+    return '<div class="step"><div class="n">Step '+(i+1)+'</div><h3>'+labels[i]+'</h3><div class="big">₹'+Math.round(s.cost_inr)+' <span style="font-size:14px;color:'+(i?'var(--g)':'var(--mute)')+'">'+pct+'</span></div>'+
+      row('Water',Math.round(s.water_l).toLocaleString('en-IN')+' L')+row('NaOH',s.naoh_kg.toFixed(1)+' kg')+row('Boiler fuel',s.fuel_kwh.toFixed(1)+' kWh')+row('CO₂',s.co2_kg.toFixed(1)+' kg')+row('Duration',Math.round(s.duration_min)+' min')+row('Soil reduction',s.log_reduction.toFixed(1)+'-log')+'</div>'; }).join('');
+  var A=d.annual_per_line, keys=Object.keys(A), titles=['Orders run as they arrive ('+A[keys[0]].cips+' CIPs a year)','With optimised sequencing ('+A[keys[1]].cips+' CIPs a year)'];
+  document.getElementById('year').innerHTML=keys.map(function(k,i){ var t=A[k].today,o=A[k].optimised;
+    return '<div><h4>'+titles[i]+'</h4><table>'+tr('Water saved',Math.round((t.water_l-o.water_l)/1000).toLocaleString('en-IN')+' m³')+tr('NaOH saved',((t.naoh_kg-o.naoh_kg)/1000).toFixed(1)+' t')+tr('Boiler fuel saved',((t.fuel_kwh-o.fuel_kwh)/1000).toFixed(1)+' MWh')+tr('CO₂ avoided',((t.co2_kg-o.co2_kg)/1000).toFixed(1)+' t')+tr('Cost saved','₹'+((t.cost_inr-o.cost_inr)/100000).toFixed(2)+' lakh')+'</table></div>'; }).join('');
+  function row(a,b){return '<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';}
+  function tr(a,b){return '<tr><td>'+a+'</td><td>'+b+'</td></tr>';}
+});
+
+// ---------- interactive lab ----------
+var $=function(id){return document.getElementById(id);};
+var cv=$('map'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height, PAD={l:90,r:50,t:20,b:70};
+var TB=[60,85], CB=[0.75,2.5], NT=51, NC=71, grid=null, gridKey='';
+function px(t,c){ return [PAD.l+(t-TB[0])/(TB[1]-TB[0])*(W-PAD.l-PAD.r), H-PAD.b-(c-CB[0])/(CB[1]-CB[0])*(H-PAD.t-PAD.b)]; }
+function buildGrid(p){
+  var key=p.flow+'|'+p.hold; if(key===gridKey) return grid; gridKey=key;
+  var b=simulate(p,today()), cells=[], mn=1e9, mx=-1e9, best=null;
+  for(var i=0;i<NC;i++) for(var j=0;j<NT;j++){
+    var t=TB[0]+j*(TB[1]-TB[0])/(NT-1), c=CB[0]+i*(CB[1]-CB[0])/(NC-1), s=simulate(p,recipeFor(p,t,c,false));
+    var ok=s.dur<=b.dur+1e-9 && s.fuel<=b.fuel+1e-9; cells.push({t:t,c:c,cost:s.cost,ok:ok});
+    if(ok){ if(s.cost<mn){mn=s.cost;best={t:t,c:c,cost:s.cost};} if(s.cost>mx) mx=s.cost; }
+  }
+  grid={cells:cells,mn:mn,mx:mx,best:best}; return grid;
+}
+function mix(a,b,t){ return a.map(function(v,i){return Math.round(v+(b[i]-v)*t);}); }
+function draw(p,t,c){
+  var g=buildGrid(p); ctx.clearRect(0,0,W,H);
+  var cw=(W-PAD.l-PAD.r)/(NT-1), ch=(H-PAD.t-PAD.b)/(NC-1);
+  g.cells.forEach(function(k){ var q=px(k.t,k.c);
+    if(k.ok){ var f=g.mx>g.mn?(k.cost-g.mn)/(g.mx-g.mn):0; var col=mix([29,92,56],[233,226,207],Math.pow(f,0.6)); ctx.fillStyle='rgb('+col+')'; }
+    else ctx.fillStyle=((Math.round(k.t*2)+Math.round(k.c*20))%2)?'#e4e1d8':'#f3f1ea';
+    ctx.fillRect(q[0]-cw/2,q[1]-ch/2,cw+1,ch+1); });
+  ctx.fillStyle='#5d6b62'; ctx.font='22px ui-sans-serif,system-ui'; ctx.textAlign='center';
+  for(var t2=60;t2<=85;t2+=5){ var a=px(t2,CB[0]); ctx.fillText(t2+' °C',a[0],H-PAD.b+30); }
+  ctx.fillText('Caustic temperature',(PAD.l+W-PAD.r)/2,H-12);
+  ctx.textAlign='right'; for(var c2=0.75;c2<=2.51;c2+=0.25){ var b2=px(TB[0],c2); ctx.fillText(c2.toFixed(2)+'%',PAD.l-10,b2[1]+7); }
+  ctx.save(); ctx.translate(22,(PAD.t+H-PAD.b)/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText('NaOH',0,0); ctx.restore();
+  var tp=px(75,1.5); ctx.fillStyle='#C9473C'; ctx.fillRect(tp[0]-11,tp[1]-11,22,22); ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(tp[0]-11,tp[1]-11,22,22);
+  if(g.best){ var bp=px(g.best.t,g.best.c); ctx.save(); ctx.translate(bp[0],bp[1]); ctx.rotate(Math.PI/4); ctx.fillStyle='#A8843A'; ctx.fillRect(-11,-11,22,22); ctx.strokeStyle='#fff'; ctx.strokeRect(-11,-11,22,22); ctx.restore(); }
+  var me=px(t,c); ctx.beginPath(); ctx.arc(me[0],me[1],14,0,7); ctx.fillStyle='#1d2a22'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.stroke();
+}
+function fmtD(v,unit,dp){ var s=(v>0?'+':'')+v.toFixed(dp)+' '+unit; return '<span class="'+(v<=0?'down':'up')+'">'+s+' vs today</span>'; }
+function update(){
+  var t=+$('t').value, c=+$('c').value, rec=$('rec').checked, p=plant({flow:+$('flow').value,hold:+$('hold').value});
+  $('tv').textContent=t.toFixed(1)+' °C'; $('cv').textContent=c.toFixed(2)+'%'; $('fv').textContent=$('flow').value+' L/min'; $('hv').textContent=$('hold').value+' L';
+  var base=simulate(p,today()), r=recipeFor(p,t,c,rec), s=simulate(p,r);
+  var M=[['water','Water','L',0],['naoh','NaOH','kg',1],['fuel','Boiler fuel','kWh',1],['co2','CO₂','kg',1],['dur','Duration','min',1]];
+  $('metrics').innerHTML=M.map(function(m){ return '<div class="m"><small>'+m[1]+'</small><div class="v">'+s[m[0]].toFixed(m[3]).replace(/\B(?=(\d{3})+(?!\d))/g,',')+' '+m[2]+'</div><div class="d">'+fmtD(s[m[0]]-base[m[0]],m[2],m[3])+'</div></div>'; }).join('');
+  var longer=s.dur>base.dur+1e-9, morefuel=s.fuel>base.fuel+1e-9;
+  $('summary').className='line'+(longer||morefuel?' warn':'');
+  $('summary').innerHTML='Wash set to <b>'+r.wash.toFixed(1)+' min</b> for a <b>'+s.log.toFixed(1)+'-log</b> soil reduction (target 3). Intermediate rinse stops at <b>'+Math.round(r.rinse1_l)+' L</b> (residual NaOH '+s.resid.toFixed(1)+' ppm). Cost <b>₹'+Math.round(s.cost)+'</b> per cycle vs ₹'+Math.round(base.cost)+' today.'+
+    (longer?' <b style="color:var(--coral)">This recipe makes CIP longer than today, so the line is down for longer.</b>':'')+(morefuel&&!longer?' <b style="color:var(--coral)">This recipe burns more boiler fuel than today.</b>':'');
+  draw(p,t,c);
+}
+['t','c','rec','flow','hold'].forEach(function(id){ $(id).addEventListener('input',update); });
+cv.addEventListener('click',function(e){ var r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
+  var t=TB[0]+(x-PAD.l)/(W-PAD.l-PAD.r)*(TB[1]-TB[0]), c=CB[0]+(H-PAD.b-y)/(H-PAD.t-PAD.b)*(CB[1]-CB[0]);
+  $('t').value=Math.min(85,Math.max(60,Math.round(t*2)/2)); $('c').value=Math.min(2.5,Math.max(0.75,Math.round(c*20)/20)); update(); });
+update();
+})();
+</script>
+</body>
+</html>

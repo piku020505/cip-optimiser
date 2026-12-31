@@ -1,6 +1,8 @@
 # CIP Optimiser: clean a filling line to spec with less water, caustic and energy
 
-**Live demo:** [piku020505.github.io/cip-optimiser](https://piku020505.github.io/cip-optimiser/) lets you move temperature and NaOH and see water, caustic, fuel and cost react.
+[![RINSE, with a foamy bottle brush as the I](images/cover-2027.jpg)](https://piku020505.github.io/cip-optimiser/)
+
+**Live demo:** [piku020505.github.io/cip-optimiser](https://piku020505.github.io/cip-optimiser/) lets you mix a wash and see what the water, caustic and fuel cost. The first version is at [/previous.html](https://piku020505.github.io/cip-optimiser/previous.html).
 
 **A chemical-engineering model of clean-in-place (CIP) that finds the cheapest validated recipe and shows where water, NaOH and boiler fuel are wasted.**
 
